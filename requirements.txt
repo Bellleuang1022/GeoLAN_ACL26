@@ -1,0 +1,22 @@
+# Core
+torch
+transformers
+accelerate
+pyyaml
+numpy
+pyarrow
+safetensors
+tokenizers
+sentencepiece
+
+# Data / eval scripts (recommended)
+datasets
+pandas
+scikit-learn
+scipy
+tqdm
+matplotlib
+
+# Perturbations / behavioral tests (optional)
+textattack
+checklist
