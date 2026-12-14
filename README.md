@@ -34,7 +34,6 @@ GeoLan_ACL/
 │       ├── dataloader.py
 │       ├── losses/         # KT-CW and KT-Attn implementations
 │       └── eval/           # Evaluation implementations
-├── output/                 # Checkpoints, evaluation outputs, and logs
 ├── data/                   # Data links and seed-specific parquet shards
 ```
 
