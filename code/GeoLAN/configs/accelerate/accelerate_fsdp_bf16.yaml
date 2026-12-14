@@ -1,0 +1,31 @@
+# configs/accelerate/accelerate_fsdp_bf16.yaml
+# Use FSDP for large models (12B+) that don't fit with DDP
+compute_environment: LOCAL_MACHINE
+distributed_type: FSDP
+num_machines: 1
+num_processes: 4          # B200 nodes have 4 GPUs
+machine_rank: 0
+
+mixed_precision: bf16
+downcast_bf16: "no"
+
+# FSDP settings for memory efficiency
+fsdp_config:
+  fsdp_auto_wrap_policy: SIZE_BASED_WRAP
+  fsdp_min_num_params: 100000000  # 100M params minimum for wrapping
+  fsdp_backward_prefetch: BACKWARD_PRE
+  fsdp_cpu_ram_efficient_loading: true
+  fsdp_forward_prefetch: false
+  fsdp_offload_params: false
+  fsdp_sharding_strategy: FULL_SHARD  # ZeRO-3 equivalent
+  fsdp_state_dict_type: SHARDED_STATE_DICT
+  fsdp_sync_module_states: true
+  fsdp_use_orig_params: true
+
+# DDP settings (not used when FSDP is enabled)
+main_training_function: main
+rdzv_backend: static
+same_network: true
+
+dynamo_backend: "no"
+deepspeed_config: {}

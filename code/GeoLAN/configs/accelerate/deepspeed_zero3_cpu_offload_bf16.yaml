@@ -1,0 +1,44 @@
+# DeepSpeed ZeRO Stage 3 with CPU Offloading - for extreme memory constraints
+# Use this if zero3_bf16.yaml still gives OOM
+# This will be slower but can handle larger models
+
+compute_environment: LOCAL_MACHINE
+distributed_type: DEEPSPEED
+num_machines: 1
+num_processes: 4          # 4 GPUs
+machine_rank: 0
+
+mixed_precision: bf16
+downcast_bf16: "no"
+
+deepspeed_config:
+  gradient_accumulation_steps: 16  
+  gradient_clipping: 1.0
+  offload_optimizer_device: cpu     # Offload optimizer states to CPU
+  offload_param_device: cpu         # Offload parameters to CPU when not in use
+  zero_stage: 3                     
+  zero3_init_flag: true
+  zero3_save_16bit_model: true
+  
+  # Memory optimization settings
+  stage3_prefetch_bucket_size: 5e7
+  stage3_param_persistence_threshold: 1e5
+  stage3_max_live_parameters: 1e9
+  stage3_max_reuse_distance: 1e9
+  
+  # Pin memory for faster CPU-GPU transfer
+  pin_memory: true
+  
+  # Enable more aggressive memory optimization
+  stage3_gather_16bit_weights_on_model_save: true
+  
+
+  train_batch_size: 16
+  train_micro_batch_size_per_gpu: 1
+# DDP/ZeRO settings
+main_training_function: main
+rdzv_backend: static
+same_network: true
+
+dynamo_backend: "no"
+fsdp_config: {}

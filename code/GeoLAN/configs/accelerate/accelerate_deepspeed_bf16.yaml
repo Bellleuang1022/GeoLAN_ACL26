@@ -1,0 +1,23 @@
+# configs/accelerate/accelerate_deepspeed_bf16.yaml
+# Use DeepSpeed ZeRO-2 for large models (12B+) that don't fit with DDP
+compute_environment: LOCAL_MACHINE
+distributed_type: DEEPSPEED
+num_machines: 1
+num_processes: 4          # B200 nodes have 4 GPUs
+machine_rank: 0
+
+mixed_precision: bf16
+downcast_bf16: "no"
+
+# DeepSpeed config
+deepspeed_config:
+  deepspeed_config_file: ./code/GeoLAN/configs/accelerate/ds_zero2_config.json
+  zero3_init_flag: false
+
+# DDP settings (not used when DeepSpeed is enabled)
+main_training_function: main
+rdzv_backend: static
+same_network: true
+
+dynamo_backend: "no"
+fsdp_config: {}

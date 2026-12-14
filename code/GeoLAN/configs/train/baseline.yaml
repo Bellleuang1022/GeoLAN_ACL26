@@ -1,0 +1,36 @@
+# code/GeoLAN/configs/train/baseline.yaml
+objective: baseline
+
+# Overridden by run_all_seeds.sh via --set seed=...
+seed: 0
+
+# Plan-matched baseline: 
+model_name_or_path: meta-llama/Meta-Llama-3-8B
+
+# Data (set this to your C4 subset parquet root)
+parquet_dir: ./data/c4_small/llama3_8b/parquet
+
+# Overridden by run_all_seeds.sh via --set output_dir=...
+output_dir: ./output/llama3_8b/baseline_seed0
+
+# Context + batching
+seq_len: 2048
+micro_batch_size: 1
+grad_accum_steps: 8
+num_workers: 2
+
+# Optim
+lr: 2e-5
+weight_decay: 0.0
+max_grad_norm: 1.0
+max_steps: 6000
+warmup_steps: 200
+
+# Memory/throughput
+gradient_checkpointing: true
+mixed_precision: bf16
+attn_implementation: sdpa
+force_eager_all: false
+
+# Checkpoint management
+auto_resume: true  # Automatically resume from latest checkpoint if available

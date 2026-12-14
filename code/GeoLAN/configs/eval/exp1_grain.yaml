@@ -1,0 +1,132 @@
+experiment:
+  name: exp1_grain
+  description: >
+    Exp1: Grain discovery + decomposability + probe controls + lightweight causal grain ablation.
+  seeds: [42, 128, 1008, 3407]
+
+paths:
+  output_dir: ./outputs/exp1_grain
+  cache_dir: ./cache/exp1_grain
+  activations_dir: ./cache/exp1_grain/activations
+
+models:
+  variants: [baseline, control, geolan]
+  baseline:
+    model_name_or_path: ./checkpoints/baseline
+    tokenizer_name_or_path: [pretrain model name here]
+  control:
+    model_name_or_path: ./checkpoints/control
+    tokenizer_name_or_path: [pretrain model name here]
+  geolan:
+    model_name_or_path: ./checkpoints/geolan
+    tokenizer_name_or_path: [pretrain model name here]
+
+runtime:
+  device: cuda
+  dtype: bf16
+  max_seq_len: 512
+  batch_size: 1
+  num_workers: 4
+
+data:
+  # Preferred (datasets>=4.0-safe): local Parquet prepared by your dataset prep scripts.
+  mmlu:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      test: ./data/mmlu/parquet/test-*.parquet
+    fields:
+      subject: subject
+      question: question
+      choices: choices
+      answer: answer
+    sampling:
+      sample_total: 10000
+      stratify_by: subject
+      shuffle: true
+
+  # Optional: if you pin datasets<4.0 (script-backed), you can use HF directly.
+  mmlu_hf_fallback:
+    enabled: false
+    hf_repo: cais/mmlu
+    hf_split: test
+    hf_fields:
+      subject: subject
+      question: question
+      choices: choices
+      answer: answer
+    sampling:
+      sample_total: 10000
+      stratify_by: subject
+      shuffle: true
+
+activations:
+  stream: residual  # implement as "hidden_states" / residual stream hook in your model wrapper
+  layers: all       # "all" => [0..num_hidden_layers-1]
+  token_positions:
+    - final_token
+    - question_tokens
+  cache:
+    enabled: true
+    overwrite: false
+    save_format: pt  # pt|npz are fine; pt is fastest on cluster
+
+grains:
+  # Multiple decompositions (plan): PCA + ICA + dictionary-learning baseline
+  extraction_methods:
+    - name: pca
+      n_components_list: [8, 16, 32, 64, 128, 256]
+    - name: ica
+      n_components_list: [8, 16, 32, 64, 128]
+      max_iter: 2000
+      tol: 1.0e-4
+    - name: dict_learning
+      n_components_list: [64, 128, 256]
+      alpha: 1.0
+      max_iter: 2000
+      tol: 1.0e-4
+
+probes:
+  task: topic_classification
+  label_field: subject
+  model: logistic_regression
+  metric: accuracy
+  train_val_split: 0.8
+  standardize: true
+  max_iter: 2000
+  C_list: [0.1, 1.0, 10.0]
+  control_probes:
+    - type: random_labels
+      num_repeats: 3
+    - type: permuted_labels
+      num_repeats: 3
+  probe_efficiency:
+    # smallest k achieving target_acc, reported vs controls
+    target_acc: 0.70
+    k_grid: [4, 8, 16, 32, 64, 128, 256]
+
+stability:
+  grain_direction_alignment: procrustes
+  compare_across:
+    - seeds
+    - paraphrases  # if you later add paraphrases for MMLU prompts
+
+causal_ablation_light:
+  enabled: true
+  # Lightweight causal grain test (plan): project-out/zero-out grain subspace
+  intervention:
+    type: project_out   # project_out|zero_out
+    k_list: [4, 8, 16, 32]
+  targets:
+    - name: mmlu_choice_logit_margin
+      metric: logit_margin
+  report:
+    paired: true
+
+reporting:
+  bootstrap_ci:
+    enabled: true
+    num_bootstrap: 2000
+    ci: 0.95
+  save_per_layer: true
+  save_per_model: true

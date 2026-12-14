@@ -1,0 +1,10 @@
+# GeoLAN ablation: constant (no anneal) regularization weights
+geolan:
+  enabled: true
+  cw:
+    enabled: true
+  attn:
+    enabled: true
+  lambda_cw: 1.0
+  lambda_attn: 1.0
+  lambda_warmup_steps: 0

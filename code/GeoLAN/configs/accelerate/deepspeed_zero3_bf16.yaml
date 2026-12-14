@@ -1,0 +1,47 @@
+# DeepSpeed ZeRO Stage 3 configuration for large models (27B+)
+# This partitions model parameters, gradients, and optimizer states across all GPUs
+# Enables training models that don't fit on a single GPU or even with standard DDP
+
+compute_environment: LOCAL_MACHINE
+distributed_type: DEEPSPEED
+num_machines: 1
+num_processes: 4          # 4 GPUs
+machine_rank: 0
+
+mixed_precision: bf16
+downcast_bf16: "no"
+
+deepspeed_config:
+  gradient_accumulation_steps: 16  # Increased from 8 to compensate for memory savings
+  gradient_clipping: 1.0
+  offload_optimizer_device: none    # Change to "cpu" if still OOM (will be slower)
+  offload_param_device: none        # Change to "cpu" if still OOM (will be slower)
+  zero_stage: 3                     # ZeRO-3: partition params, gradients, optimizer states
+  zero3_init_flag: true
+  zero3_save_16bit_model: true
+  
+  # Memory optimization settings
+  stage3_prefetch_bucket_size: 5e7
+  stage3_param_persistence_threshold: 1e5
+  stage3_max_live_parameters: 1e9
+  stage3_max_reuse_distance: 1e9
+  
+  # Enable more aggressive memory optimization
+  stage3_gather_16bit_weights_on_model_save: true
+  
+  train_batch_size: auto
+  
+  # Gradient checkpointing (handled by model config)
+  # activation_checkpointing:
+  #   partition_activations: true
+  #   cpu_checkpointing: false
+  #   contiguous_memory_optimization: true
+
+# DDP/ZeRO settings
+main_training_function: main
+rdzv_backend: static
+same_network: true
+
+# Optional: disable dynamo for stability
+dynamo_backend: "no"
+fsdp_config: {}

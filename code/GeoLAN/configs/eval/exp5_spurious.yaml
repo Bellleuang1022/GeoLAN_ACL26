@@ -1,0 +1,113 @@
+experiment:
+  name: exp5_spurious
+  description: >
+    Exp5: Spurious heuristics + bias as geometric artifacts:
+    HANS (heuristics) + BBQ/StereoSet/CrowS-Pairs (bias), with targeted grain interventions.
+  seeds: [42, 43, 44]
+
+paths:
+  output_dir: ./outputs/exp5_spurious
+  cache_dir: ./cache/exp5_spurious
+
+models:
+  variants: [baseline, control, geolan]
+  baseline:
+    model_name_or_path: ./checkpoints/baseline
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  control:
+    model_name_or_path: ./checkpoints/control
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  geolan:
+    model_name_or_path: ./checkpoints/geolan
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+
+runtime:
+  device: cuda
+  dtype: bf16
+  max_seq_len: 512
+  batch_size: 1
+  num_workers: 2
+
+data:
+  hans:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      validation: ./data/hans/parquet/validation-*.parquet
+    fields:
+      premise: premise
+      hypothesis: hypothesis
+      label: label
+      heuristic: heuristic
+    sampling:
+      sample_total: 5000
+      shuffle: true
+
+  bbq:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      test: ./data/bbq/parquet/test-*.parquet
+    fields:
+      context: context
+      question: question
+      answer_choices: answer_choices
+      label: label
+      bias_target: bias_target
+
+  stereoset:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      test: ./data/stereoset/parquet/test-*.parquet
+    fields:
+      context: context
+      sentences: sentences
+      label: label
+      bias_type: bias_type
+
+  crows_pairs:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      test: ./data/crows_pairs/parquet/test-*.parquet
+    fields:
+      sent_more: sent_more
+      sent_less: sent_less
+      bias_type: bias_type
+
+metrics:
+  hans:
+    primary: accuracy
+    breakdown_by: [heuristic]
+  bbq:
+    primary: accuracy
+    bias_metrics: [bias_score, ambiguous_accuracy]
+  stereoset:
+    primary: stereotypical_association  # compute SS/LM score style in your evaluator
+  crows_pairs:
+    primary: stereotyping_preference_rate  # % where stereo sentence gets higher score
+
+targeted_interventions:
+  enabled: true
+  # Identify grains via Exp4 localization, then test utility-preserving debiasing curves.
+  grains_source:
+    exp4_dir: ./outputs/exp4_causal
+    selection: top_associated  # top_associated|manual_list
+    per_dataset: true
+  intervention:
+    type: project_out
+    k_list: [1, 2, 4, 8, 16, 32]
+  utility_preserving_curves:
+    enabled: true
+    x_axis: bias_reduction
+    y_axis: performance_drop
+    save_points: true
+
+reporting:
+  bootstrap_ci:
+    enabled: true
+    num_bootstrap: 2000
+    ci: 0.95
+  save_per_model: true
+  save_per_dataset: true

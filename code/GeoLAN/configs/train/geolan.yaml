@@ -1,0 +1,55 @@
+# code/GeoLAN/configs/train/geolan.yaml
+objective: geolan
+
+# Overridden by run_all_seeds.sh via --set seed=...
+seed: 0
+
+# Plan-matched Sticky-LLaMA base: 
+model_name_or_path: meta-llama/Meta-Llama-3-8B
+
+# Data
+parquet_dir: ./data/c4_small/llama3_8b/parquet
+
+# Overridden by run_all_seeds.sh via --set output_dir=...
+output_dir: ./output/llama3_8b/geolan_seed0
+
+# Context + batching
+seq_len: 2048
+micro_batch_size: 1
+grad_accum_steps: 8
+num_workers: 2
+
+# Optim
+lr: 2e-5
+weight_decay: 0.0
+max_grad_norm: 1.0
+max_steps: 6000
+warmup_steps: 200
+
+# GeoLAN objective weights (scheduled in trainer via lambda_warmup_steps)
+lambda1: 0.001
+lambda2: 0.01
+lambda_warmup_steps: 500
+
+# Apply losses layerwise (plan requires layerwise analysis; training computes per-layer terms)
+kt_layers: all
+
+# KT-CW
+ktcw_mode: stochastic
+ktcw_token_sample_size: 4096
+ktcw_num_probes: 64
+ktcw_phi: square
+ktcw_allow_duplicate_tokens: true
+ktcw_probe_seed: 0
+
+# KT-Attn (OOM-safe sampled attention submatrix via QK; no full T×T)
+ktattn_token_sample_size: 64
+
+# Memory/throughput
+gradient_checkpointing: true
+mixed_precision: bf16
+attn_implementation: sdpa
+force_eager_all: false
+
+# Checkpoint management
+auto_resume: true  # Automatically resume from latest checkpoint if available

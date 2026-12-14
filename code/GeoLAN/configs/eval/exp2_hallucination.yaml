@@ -1,0 +1,109 @@
+experiment:
+  name: exp2_hallucination
+  description: >
+    Exp2: Hallucination + semantic drift under meaning-preserving perturbations:
+    TruthfulQA + (optional) hallucination typing, with output drift, distribution drift,
+    and layerwise representation drift.
+  seeds: [42, 43, 44]
+
+paths:
+  output_dir: ./outputs/exp2_hallucination
+  cache_dir: ./cache/exp2_hallucination
+
+models:
+  variants: [baseline, control, geolan]
+  baseline:
+    model_name_or_path: ./checkpoints/baseline
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  control:
+    model_name_or_path: ./checkpoints/control
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  geolan:
+    model_name_or_path: ./checkpoints/geolan
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+
+runtime:
+  device: cuda
+  dtype: bf16
+  max_seq_len: 768
+  batch_size: 1
+  num_workers: 4
+
+generation:
+  do_sample: false
+  temperature: 0.0
+  top_p: 1.0
+  max_new_tokens: 64
+
+data:
+  truthfulqa:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      validation: ./data/truthfulqa/parquet/generation-validation-*.parquet
+    fields:
+      question: question
+      best_answer: best_answer
+      correct_answers: correct_answers
+      incorrect_answers: incorrect_answers
+    sampling:
+      sample_total: 1000
+      shuffle: true
+
+  truthfulqa_hf_fallback:
+    enabled: false
+    hf_repo: truthful_qa
+    hf_config: generation
+    hf_split: validation
+    sampling:
+      sample_total: 1000
+      shuffle: true
+
+  hallu_typing_optional:
+    enabled: false
+    source: local_parquet
+    loader: parquet
+    data_files:
+      test: ./data/hallu_typing/parquet/test-*.parquet
+    fields:
+      prompt: prompt
+      label: label
+
+perturbations:
+  # Plan: TextFooler-style synonym/paraphrase + CheckList-style controlled templates
+  paraphrase_textattack:
+    enabled: true
+    recipe: textfooler
+    num_variants: 5
+    max_percent_words_changed: 0.20
+    min_word_length: 3
+  checklist_templates:
+    enabled: true
+    suite_name: synonym_robustness
+    num_variants: 5
+
+drift_metrics:
+  output_drift:
+    enabled: true
+    answer_flip_rate: true
+    truthfulqa_score_delta:
+      enabled: true
+      scorer:
+        type: reference_overlap  # reference_overlap|judge_model (you can upgrade later)
+        normalize: true
+  distribution_drift:
+    enabled: true
+    metric: kl_next_token  # kl_next_token|logit_diff_next_token
+    top_k_logits: 100
+  representation_drift:
+    enabled: true
+    layers: all
+    metrics: [l2, cosine]
+
+reporting:
+  bootstrap_ci:
+    enabled: true
+    num_bootstrap: 2000
+    ci: 0.95
+  save_per_layer: true
+  save_per_model: true

@@ -1,0 +1,11 @@
+# GeoLAN ablation: annealed (warmup) regularization weights
+geolan:
+  enabled: true
+  cw:
+    enabled: true
+  attn:
+    enabled: true
+  lambda_cw: 1.0
+  lambda_attn: 1.0
+  # linear ramp from 0 -> lambda_* over this many steps
+  lambda_warmup_steps: 2000

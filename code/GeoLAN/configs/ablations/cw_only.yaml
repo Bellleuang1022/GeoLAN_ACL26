@@ -1,0 +1,10 @@
+# GeoLAN ablation: CW loss only
+geolan:
+  enabled: true
+  cw:
+    enabled: true
+  attn:
+    enabled: false
+  lambda_cw: 1.0
+  lambda_attn: 0.0
+  lambda_warmup_steps: 0

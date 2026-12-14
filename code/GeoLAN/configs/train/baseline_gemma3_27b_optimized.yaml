@@ -1,0 +1,33 @@
+# Optimized baseline config for Gemma 3 27B on 4 GPUs
+# This configuration is designed to minimize memory usage while maintaining training quality
+
+objective: baseline
+seed: 0
+
+model_name_or_path: google/gemma-3-27b-pt
+
+# Data (will be overridden by run script)
+parquet_dir: ./data/c4/gemma3_27b/parquet
+output_dir: ./output/c4/gemma3_27b/baseline_seed0
+
+# Context + batching
+seq_len: 2048
+micro_batch_size: 1        # Keep at 1 for memory efficiency
+grad_accum_steps: 16       # Increased from 8 to compensate (effective batch = 16 * 4 GPUs = 64)
+num_workers: 2
+
+# Optim
+lr: 2e-5
+weight_decay: 0.0
+max_grad_norm: 1.0
+max_steps: 6000
+warmup_steps: 200
+
+# Memory/throughput optimizations
+gradient_checkpointing: true
+mixed_precision: bf16
+attn_implementation: flash_attention_2  # More memory efficient than sdpa
+force_eager_all: false
+
+# Checkpoint management
+auto_resume: true

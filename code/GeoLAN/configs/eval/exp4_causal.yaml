@@ -1,0 +1,86 @@
+experiment:
+  name: exp4_causal
+  description: >
+    Exp4: Causal faithfulness of grains via activation patching / causal tracing:
+    sufficiency + comprehensiveness, plus attention-weight baseline.
+  seeds: [42, 43, 44]
+
+paths:
+  output_dir: ./outputs/exp4_causal
+  cache_dir: ./cache/exp4_causal
+
+models:
+  variants: [baseline, control, geolan]
+  baseline:
+    model_name_or_path: ./checkpoints/baseline
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  control:
+    model_name_or_path: ./checkpoints/control
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  geolan:
+    model_name_or_path: ./checkpoints/geolan
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+
+runtime:
+  device: cuda
+  dtype: bf16
+  max_seq_len: 512
+  batch_size: 1
+  num_workers: 2
+
+tasks:
+  # Use MMLU for concrete causal targets; you can add refusal/domain selection later.
+  mmlu:
+    source: local_parquet
+    loader: parquet
+    data_files:
+      test: ./data/mmlu/parquet/test-*.parquet
+    fields:
+      subject: subject
+      question: question
+      choices: choices
+      answer: answer
+    sampling:
+      sample_total: 2000
+      shuffle: true
+
+grains_source:
+  # Pull grain directions/components from Exp1 outputs (per model, per layer)
+  exp1_dir: ./outputs/exp1_grain
+  method_preference: pca  # pca|ica|dict_learning
+  layer_selection: all
+
+causal:
+  method: activation_patching  # activation_patching|causal_tracing
+  corruption:
+    type: in_distribution
+    mode: shuffle_choices  # shuffle_choices|shuffle_question|random_tokens
+  metric:
+    primary: logit_diff
+    secondary: accuracy
+  interventions:
+    sufficiency:
+      enabled: true
+      keep_top_k: [1, 2, 4, 8, 16, 32]
+      operation: project_onto  # project_onto span of top-k grains
+    comprehensiveness:
+      enabled: true
+      remove_top_k: [1, 2, 4, 8, 16, 32]
+      operation: project_out   # remove span of top-k grains
+  sensitivity_checks:
+    enabled: true
+    repeats: 3
+
+baselines:
+  attention_weights_explanation:
+    enabled: true
+    scoring: attention_rollout  # attention_rollout|raw_attention
+    compare_to_grains: true
+
+reporting:
+  bootstrap_ci:
+    enabled: true
+    num_bootstrap: 2000
+    ci: 0.95
+  save_per_layer: true
+  save_per_model: true

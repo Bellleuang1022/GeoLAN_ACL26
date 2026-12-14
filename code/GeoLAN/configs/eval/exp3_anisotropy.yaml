@@ -1,0 +1,75 @@
+experiment:
+  name: exp3_anisotropy
+  description: >
+    Exp3: Anisotropy reduction + "starburst" geometry:
+    layerwise IsoScore + cone concentration + optional Isomap viz + cross-metric coupling.
+  seeds: [42, 43, 44]
+
+paths:
+  output_dir: ./outputs/exp3_anisotropy
+  cache_dir: ./cache/exp3_anisotropy
+
+models:
+  variants: [baseline, control, geolan]
+  baseline:
+    model_name_or_path: ./checkpoints/baseline
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  control:
+    model_name_or_path: ./checkpoints/control
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+  geolan:
+    model_name_or_path: ./checkpoints/geolan
+    tokenizer_name_or_path: meta-llama/Llama-2-7b-hf
+
+runtime:
+  device: cuda
+  dtype: bf16
+  max_seq_len: 512
+  batch_size: 1
+  num_workers: 4
+
+embedding_sampling:
+  layers: all
+  token_types:
+    - random_tokens
+    - content_tokens
+    - final_token
+  num_samples_per_type: 5000
+  pooling: none  # none|mean_last_k
+
+metrics:
+  isoscore:
+    enabled: true
+    center: true
+  cone_concentration:
+    enabled: true
+    top_eigs: [1, 5, 10]  # fraction variance explained by top eigenvalues
+
+visualization:
+  isomap:
+    enabled: true
+    layers_to_plot: [0, 8, 16, 24, 31]
+    n_neighbors: 15
+    n_components: 2
+    max_points: 3000
+
+cross_metric_coupling:
+  enabled: true
+  inputs:
+    exp1_probe_efficiency_dir: ./outputs/exp1_grain
+    exp2_robustness_dir: ./outputs/exp2_hallucination
+  correlations:
+    - name: isoscore_vs_probe_efficiency
+      method: spearman
+    - name: isoscore_vs_distribution_drift
+      method: spearman
+    - name: isoscore_vs_answer_flip_rate
+      method: spearman
+
+reporting:
+  bootstrap_ci:
+    enabled: true
+    num_bootstrap: 2000
+    ci: 0.95
+  save_per_layer: true
+  save_per_model: true

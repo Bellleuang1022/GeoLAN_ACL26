@@ -1,0 +1,10 @@
+# GeoLAN ablation: Attention loss only
+geolan:
+  enabled: true
+  cw:
+    enabled: false
+  attn:
+    enabled: true
+  lambda_cw: 0.0
+  lambda_attn: 1.0
+  lambda_warmup_steps: 0

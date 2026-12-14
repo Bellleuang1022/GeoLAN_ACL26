@@ -1,0 +1,10 @@
+# Used by eval/match_per_acc.py
+baseline_run_dir: ./outputs/baseline_run
+geolan_run_dir: ./outputs/geolan_run
+checkpoint_glob: "checkpoint-*"
+max_checkpoints: 8
+
+mmlu_dataset: "cais/mmlu"
+mmlu_split: "test"
+n_eval: 300
+seed: 42

@@ -1,0 +1,47 @@
+# Optimized GeoLAN config for Gemma 3 27B on 4 GPUs
+
+objective: geolan
+seed: 0
+
+model_name_or_path: google/gemma-3-27b-pt
+
+# Data (will be overridden by run script)
+parquet_dir: ./data/c4/gemma3_27b/parquet
+output_dir: ./output/c4/gemma3_27b/geolan_seed0
+
+# Context + batching
+seq_len: 2048
+micro_batch_size: 1
+grad_accum_steps: 16
+num_workers: 2
+
+# Optim
+lr: 2e-5
+weight_decay: 0.0
+max_grad_norm: 1.0
+max_steps: 6000
+warmup_steps: 200
+
+# Memory/throughput optimizations
+gradient_checkpointing: true
+mixed_precision: bf16
+attn_implementation: flash_attention_2
+force_eager_all: false
+
+# GeoLAN specific
+lambda1: 1.0
+lambda2: 1.0
+lambda_warmup_steps: 1000
+
+# Loss configuration
+kt_layers: all
+ktcw_mode: stochastic
+ktcw_token_sample_size: 4096
+ktcw_num_probes: 64
+ktcw_phi: square
+ktcw_allow_duplicate_tokens: true
+ktcw_probe_seed: 0
+ktattn_token_sample_size: 64
+
+# Checkpoint management
+auto_resume: true
